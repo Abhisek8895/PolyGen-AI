@@ -36,3 +36,4 @@ dist/
 build/
 *.obj
 *.mtl
+shap-e/
