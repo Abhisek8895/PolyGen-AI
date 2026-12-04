@@ -37,3 +37,5 @@ build/
 *.obj
 *.mtl
 shap-e/
+*.glb
+*.png
