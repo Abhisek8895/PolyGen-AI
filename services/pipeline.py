@@ -1,16 +1,13 @@
 
-from pathlib import Path
-
-from services.mesh_optimization import optimize_mesh
-from services.uv_mapping import generate_uv_mapping
-from services.texture_application import apply_texture
-
-
 import sys
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_ROOT))
+
+from services.mesh_optimization import optimize_mesh
+from services.uv_mapping import generate_uv_mapping
+from services.texture_application import apply_texture
 
 
 def run_pipeline(
@@ -76,7 +73,7 @@ def run_pipeline(
         output_path=str(final_output_path)
     )
 
-    print("\nPolyGen pipeline completed successfully!")
+    print("\nPolyGen pipeline completed successfully!", flush=True)
 
     return {
         "optimization": optimization_result,
@@ -89,10 +86,10 @@ def run_pipeline(
 if __name__ == "__main__":
 
     result = run_pipeline(
-        input_mesh_path="outputs/generated_chair.obj",
-        texture_path="outputs/generated_texture.png",
-        output_dir="outputs"
-    )
+    input_mesh_path="outputs/generated_chair.obj",
+    texture_path="outputs/wood_texture.png",
+    output_dir="outputs"
+)
 
     print("\nFinal Pipeline Results:")
     print(result)
