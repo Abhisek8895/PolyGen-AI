@@ -39,3 +39,4 @@ build/
 shap-e/
 *.glb
 *.png
+.streamlit/

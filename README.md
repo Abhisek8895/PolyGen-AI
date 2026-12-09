@@ -2,10 +2,18 @@
 
 Turn a text prompt into an optimized, textured 3D model (`.glb`).
 
-PolyGen-AI chains three stages: **Shap-E** generates a 3D mesh from text, **Stable Diffusion** generates a texture image, and the **PolyGen pipeline** simplifies the mesh, unwraps UVs, applies the texture and exports a single GLB file. A **FastAPI** backend exposes the pipeline, and a **Streamlit** app provides the user interface.
-
+PolyGen-AI chains three stages: **Shap-E** generates a 3D mesh from text, **Stable Diffusion** generates a texture image, and the **PolyGen pipeline** simplifies the mesh, unwraps UVs, applies the texture and exports a single GLB file. A **FastAPI** backend exposes the pipeline, and a **Streamlit** app provides a dark, interactive UI with a built-in 3D viewer.
 
 ---
+
+## Features
+
+- Text prompt to downloadable `.glb` model
+- Interactive 3D viewer (rotate, zoom, auto-rotate)
+- Dark UI with example prompt chips, a live generation timer, result stats and a list of recent generations
+- Server status badge, with the Generate button disabled when the backend is offline
+- Backend address kept out of the UI (read from an environment variable or `secrets.toml`)
+- One generation at a time on the GPU, with a clear "busy" response for extra requests
 
 ## How it works
 
@@ -36,27 +44,30 @@ Streamlit app (your laptop)  ──HTTP──►  ngrok tunnel  ──►  FastA
                                                             GET  /health
 ```
 
-- **Backend:** FastAPI, running on a GPU machine (Google Colab with an ngrok tunnel during development).
-- **Frontend:** Streamlit, which sends the prompt to the API and shows the returned GLB in an interactive 3D viewer (`<model-viewer>`).
+- **Backend:** FastAPI on a GPU machine (Google Colab with an ngrok tunnel during development).
+- **Frontend:** Streamlit, which sends the prompt to the API and shows the returned GLB with `<model-viewer>`.
 
 ## Project structure
 
 ```
 PolyGen-AI/
 ├── services/
-│   ├── pipeline.py        # run_pipeline(): simplify → UV → texture → GLB → validate
-│   ├── uv_mapping.py      # UV unwrapping with trimesh + xatlas
+│   ├── pipeline.py            # run_pipeline(): simplify → UV → texture → GLB → validate
+│   ├── uv_mapping.py          # UV unwrapping with trimesh + xatlas
 │   └── ...
 ├── test/
 │   ├── test_health.py
 │   ├── test_uv_mapping.py
 │   └── ...
 ├── api/
-│   ├── asset_pipeline.py  # Shap-E + Stable Diffusion + PolyGen, end to end
-│   └── routes.py          # FastAPI router: POST /generate
-├── app.py                 # Streamlit frontend
-├── test_api.py            # checks the /health endpoint
-├── test_generate.py       # calls /generate and saves result.glb
+│   ├── asset_pipeline.py      # Shap-E + Stable Diffusion + PolyGen, end to end
+│   └── routes.py              # FastAPI router: POST /generate
+├── .streamlit/
+│   ├── config.toml            # dark theme
+│   └── secrets.toml.example   # template for the backend address
+├── app.py                     # Streamlit frontend
+├── test_api.py                # checks the /health endpoint
+├── test_generate.py           # calls /generate and saves result.glb
 └── README.md
 ```
 
@@ -64,7 +75,7 @@ PolyGen-AI/
 
 ## Requirements
 
-- **GPU backend:** an NVIDIA GPU with about 8 GB or more of VRAM (a Colab T4 works).
+- **Backend:** an NVIDIA GPU with about 8 GB or more of VRAM (a Colab T4 works).
 - **Frontend:** Python 3.10+ on any machine, no GPU needed.
 - Python packages:
   - Backend: `torch`, `diffusers`, `transformers`, `accelerate`, `safetensors`, `trimesh`, `fast-simplification`, `xatlas`, `fastapi`, `uvicorn`, `pyngrok`, and [Shap-E](https://github.com/openai/shap-e)
@@ -111,7 +122,7 @@ threading.Thread(
 print("API URL:", ngrok.connect(8000).public_url)
 ```
 
-Copy the printed URL. It changes whenever the Colab session restarts.
+Copy the printed URL. It can change whenever the Colab session restarts. Run the server cell only once per session, because running it again creates a second `app` object and the tunnel may point at the old one.
 
 ### 2. Frontend (your machine)
 
@@ -121,10 +132,34 @@ cd PolyGen-AI
 python -m venv venv
 venv\Scripts\activate        # Windows (use `source venv/bin/activate` on macOS/Linux)
 pip install streamlit requests
+```
+
+Tell the app where the backend is. Copy the template and edit it:
+
+```bash
+copy .streamlit\secrets.toml.example .streamlit\secrets.toml     # Windows
+# cp .streamlit/secrets.toml.example .streamlit/secrets.toml     # macOS/Linux
+```
+
+Then put your backend address in `.streamlit/secrets.toml`:
+
+```toml
+POLYGEN_API_URL = "https://your-backend-address"
+```
+
+Alternatively, set the `POLYGEN_API_URL` environment variable instead of using the file.
+
+Start the app:
+
+```bash
 streamlit run app.py
 ```
 
-Paste the ngrok URL into the **API URL** box in the sidebar, click **Check connection**, enter a prompt and press **Generate 3D model**.
+Open the page, check that the badge in the top right says **Server online**, enter a prompt (or click an example) and press **Generate 3D model**. Generation takes about 1 to 3 minutes.
+
+When the backend address changes (for example after a Colab restart), update `secrets.toml` and restart Streamlit.
+
+> `.streamlit/secrets.toml` must not be committed. Add it to `.gitignore`.
 
 ## API
 
@@ -156,7 +191,7 @@ Example:
 import requests
 
 resp = requests.post(
-    "https://YOUR-NGROK-URL/generate",
+    "https://YOUR-BACKEND-ADDRESS/generate",
     json={"prompt": "a wooden chair"},
     headers={"ngrok-skip-browser-warning": "true"},
     timeout=900,
@@ -188,7 +223,7 @@ python -m pytest test/
 - **Texture colors can look wrong.** Some generated models show patchy, mismatched colors instead of the clean texture. Under investigation: the texture generation prompt and how the texture is attached to the UV-mapped mesh.
 - **Mesh quality.** Shap-E meshes can have holes, thin parts and stray fragments. A mesh cleanup step (largest connected component, hole filling, smoothing) is planned.
 - **Windows and xatlas.** Some `xatlas` versions crash on Windows. Version `0.0.9` has been confirmed to work, while `0.0.11` crashed on Python 3.11 with numpy 1.26.
-- **Colab limits.** Sessions disconnect, the ngrok URL changes on restart, and files in `/content` are lost when the session ends.
+- **Colab limits.** Sessions disconnect, the tunnel address can change on restart, and files in `/content` are lost when the session ends.
 - **Speed.** Models are reloaded for every request. Keeping them loaded between requests would cut generation time noticeably.
 
 ## Roadmap
@@ -196,8 +231,8 @@ python -m pytest test/
 - [ ] Fix texture/UV color mismatch
 - [ ] Add a mesh cleanup stage before simplification
 - [ ] Keep models loaded between requests
-- [ ] Job queue with progress status (instead of one long request)
-- [ ] Show the texture image and mesh stats in the Streamlit UI
+- [ ] Job queue with real progress stages (instead of one long request)
+- [ ] Show the texture image and mesh stats (vertices, faces) in the UI
 - [ ] Deploy the backend on a persistent GPU service
 
 
