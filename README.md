@@ -1,159 +1,206 @@
-# PolyGen – Generative Text-to-3D Asset Pipeline
+# PolyGen-AI
 
-PolyGen is an AI-powered text-to-3D asset generation system designed to simplify 3D asset creation for gaming, virtual reality (VR), and metaverse environments.
+Turn a text prompt into an optimized, textured 3D model (`.glb`).
 
-The system aims to transform natural-language text prompts into optimized, textured 3D models through a multi-stage generative AI pipeline. It combines 3D generation models, AI-based texture synthesis, mesh processing, and interactive 3D visualization.
+PolyGen-AI chains three stages: **Shap-E** generates a 3D mesh from text, **Stable Diffusion** generates a texture image, and the **PolyGen pipeline** simplifies the mesh, unwraps UVs, applies the texture and exports a single GLB file. A **FastAPI** backend exposes the pipeline, and a **Streamlit** app provides the user interface.
 
-## Project Objectives
-
-- Generate 3D assets from natural-language text prompts.
-- Generate and apply realistic textures using Stable Diffusion and ControlNet.
-- Automatically UV-unwrap and process generated 3D meshes.
-- Optimize mesh geometry using Quadric Error Metrics (QEM) decimation.
-- Support Physically Based Rendering (PBR) materials.
-- Provide an interactive 3D model viewer.
-- Export generated assets in GLB/GLTF formats for use in game engines such as Unreal Engine and Unity.
-
-## Proposed System Architecture
-
-1. **Text Prompt Input:** Accept user descriptions of desired 3D assets.
-2. **3D Mesh Generation:** Generate raw 3D geometry using Shap-E or TripoSR.
-3. **Texture Synthesis:** Generate textures using Stable Diffusion and ControlNet.
-4. **UV Mapping:** Generate UV coordinates to prepare meshes for texture application.
-5. **Mesh Optimization:** Clean and simplify geometry using Trimesh and Open3D.
-6. **PBR Material Application:** Apply base color, roughness, metalness, and normal maps.
-7. **3D Visualization:** Display generated assets in an interactive 3D viewer.
-8. **Asset Export:** Export the final optimized model in GLB/GLTF format.
-
-## Technology Stack
-
-| Category | Technologies |
-|---|---|
-| Programming Language | Python |
-| 3D Generation | Shap-E / TripoSR |
-| Deep Learning | PyTorch |
-| Texture Generation | Stable Diffusion |
-| Conditioning | ControlNet |
-| Diffusion Integration | Hugging Face Diffusers |
-| Mesh Processing | Trimesh, Open3D |
-| UV Mapping | xatlas, NumPy |
-| Mesh Decimation | Quadric Error Metrics (QEM) |
-| Backend | FastAPI |
-| Frontend | React / Streamlit (to be finalized) |
-| 3D Rendering | Three.js / PyVista (to be finalized) |
-| React 3D Integration | React Three Fiber (if React is selected) |
-| Export Formats | OBJ, GLB, GLTF |
-| Version Control | Git and GitHub |
-
-## Development Roadmap
-
-The project is planned over four weeks.
-
-### Week 1 – Backend Foundation
-
-- Created and configured the GitHub repository with the `main` branch.
-- Set up the Python virtual environment and installed dependencies.
-- Initialized the FastAPI backend structure.
-- Implemented the root (`/`) and health-check (`/api/v1/health`) endpoints.
-- Configured Pytest and implemented automated API tests.
-- Successfully executed both API test cases.
-
-**Status: Completed**
-
-### Week 2 – UV Mapping and AI-Based Texturing
-
-**Automatic UV Mapping**
-
-- Implemented mesh loading and geometry validation using Trimesh.
-- Added vertex and face extraction using NumPy.
-- Integrated xatlas for automatic UV atlas generation.
-- Reconstructed meshes using generated vertex mappings and indices.
-- Attached generated UV coordinates to the processed mesh.
-- Implemented OBJ export with UV information.
-- Tested UV mapping with different mesh geometries, including cubes, spheres, and cylinders.
-- Verified exported OBJ files, UV coordinate shapes, and coordinate ranges.
-- Created automated UV mapping validation tests using Pytest.
-- Successfully passed all three UV mapping tests.
-
-**AI-Based Texturing (Upcoming)**
-
-- Integrate Stable Diffusion and ControlNet.
-- Generate geometry-guided textures.
-- Apply generated textures to UV-mapped meshes.
-- Validate texture quality and mapping.
-
-**Status: UV Mapping Completed and Validated | AI-Based Texturing Pending**
-
-### Week 3 – Mesh Optimization and PBR Materials
-
-- Inspect and clean generated meshes.
-- Implement QEM-based polygon decimation.
-- Optimize dense meshes for real-time rendering.
-- Generate and apply PBR material maps.
-- Validate optimized geometry and rendering quality.
-
-**Status: Pending**
-
-### Week 4 – Integration and Export
-
-- Implement GLB/GLTF export.
-- Develop the PolyGen dashboard.
-- Integrate the interactive 3D viewer.
-- Implement environment lighting.
-- Integrate the complete generation pipeline.
-- Perform final testing and documentation.
-
-**Status: Pending**
-
-## Current Implementation
-
-### 1. FastAPI Backend
-
-The initial backend foundation has been implemented with:
-
-- FastAPI application initialization.
-- Root endpoint (`/`).
-- Health-check endpoint (`/api/v1/health`).
-- Automated API testing using Pytest.
-
-### 2. Automatic UV Mapping Module
-
-The UV mapping service has been implemented using Python, Trimesh, NumPy, and xatlas.
-
-The module provides the following functionality:
-
-- Loads 3D mesh files.
-- Validates mesh geometry.
-- Extracts vertices and faces.
-- Generates UV coordinates through xatlas.
-- Reconstructs the mesh using generated vertex mappings.
-- Attaches UV coordinates to the reconstructed mesh.
-- Exports the UV-mapped mesh in OBJ format.
-
-**Validation Results**
-
-| Test Mesh | Validation |
-|---|---|
-| Cube | Passed |
-| Sphere | Passed |
-| Cylinder | Passed |
-| Automated UV Tests | 3 Passed |
-
-The exported meshes were successfully loaded and checked for valid geometry, UV coordinate availability, finite values, and expected UV coordinate ranges.
-
-## Project Status
-
-- **Status:** Week 2 – UV Mapping Completed; AI-Based Texturing Next
-- **Development Duration:** 28 Days
-- **Project Type:** Individual Development
-- **Repository:** PolyGen
-
-## Upcoming Development
-
-The immediate next objective is implementing AI-based texturing using Stable Diffusion and ControlNet.
-
-The goal is to generate suitable textures, apply them to UV-mapped 3D meshes, and export textured assets for further processing.
 
 ---
 
-*This repository documents the development, implementation, testing, and integration of the PolyGen generative 3D asset pipeline.*
+## How it works
+
+```
+Text prompt
+   │
+   ├──► Shap-E (text300M)        → raw mesh (.obj / .ply)
+   ├──► Stable Diffusion 1.5     → texture image (.png)
+   │
+   └──► PolyGen pipeline
+          1. Mesh simplification (fast-simplification)
+          2. UV unwrapping (trimesh + xatlas)
+          3. Texture application
+          4. GLB export
+          5. Validation
+                │
+                ▼
+         polygen_final.glb
+```
+
+Shap-E and Stable Diffusion do not fit comfortably on a free-tier GPU at the same time, so the pipeline loads one model, uses it, frees GPU memory, then loads the other.
+
+## Architecture
+
+```
+Streamlit app (your laptop)  ──HTTP──►  ngrok tunnel  ──►  FastAPI (Google Colab, GPU)
+        app.py                                              POST /generate
+                                                            GET  /health
+```
+
+- **Backend:** FastAPI, running on a GPU machine (Google Colab with an ngrok tunnel during development).
+- **Frontend:** Streamlit, which sends the prompt to the API and shows the returned GLB in an interactive 3D viewer (`<model-viewer>`).
+
+## Project structure
+
+```
+PolyGen-AI/
+├── services/
+│   ├── pipeline.py        # run_pipeline(): simplify → UV → texture → GLB → validate
+│   ├── uv_mapping.py      # UV unwrapping with trimesh + xatlas
+│   └── ...
+├── test/
+│   ├── test_health.py
+│   ├── test_uv_mapping.py
+│   └── ...
+├── api/
+│   ├── asset_pipeline.py  # Shap-E + Stable Diffusion + PolyGen, end to end
+│   └── routes.py          # FastAPI router: POST /generate
+├── app.py                 # Streamlit frontend
+├── test_api.py            # checks the /health endpoint
+├── test_generate.py       # calls /generate and saves result.glb
+└── README.md
+```
+
+*(Adjust this tree to match the files in your repository.)*
+
+## Requirements
+
+- **GPU backend:** an NVIDIA GPU with about 8 GB or more of VRAM (a Colab T4 works).
+- **Frontend:** Python 3.10+ on any machine, no GPU needed.
+- Python packages:
+  - Backend: `torch`, `diffusers`, `transformers`, `accelerate`, `safetensors`, `trimesh`, `fast-simplification`, `xatlas`, `fastapi`, `uvicorn`, `pyngrok`, and [Shap-E](https://github.com/openai/shap-e)
+  - Frontend: `streamlit`, `requests`
+
+## Setup
+
+### 1. Backend (Google Colab with a GPU runtime)
+
+```bash
+git clone https://github.com/openai/shap-e.git /content/shap-e
+pip install -q -e /content/shap-e
+pip install -q diffusers transformers accelerate safetensors trimesh fast-simplification fastapi uvicorn pyngrok
+git clone https://github.com/Abhisek8895/PolyGen-AI.git /content/PolyGen-AI
+```
+
+Create the FastAPI app, attach the generator, then start the server and an ngrok tunnel:
+
+```python
+import sys, threading, uvicorn
+sys.path.insert(0, "/content")
+sys.path.insert(0, "/content/PolyGen-AI")
+
+from fastapi import FastAPI
+from pyngrok import ngrok
+from asset_pipeline import generate_complete_asset
+import routes
+
+app = FastAPI()
+
+@app.get("/health")
+def health():
+    return {"status": "ok"}
+
+app.include_router(routes.router)
+app.state.asset_generator = generate_complete_asset
+
+ngrok.set_auth_token("YOUR_NGROK_AUTHTOKEN")   # never commit your real token
+threading.Thread(
+    target=lambda: uvicorn.run(app, host="0.0.0.0", port=8000),
+    daemon=True,
+).start()
+
+print("API URL:", ngrok.connect(8000).public_url)
+```
+
+Copy the printed URL. It changes whenever the Colab session restarts.
+
+### 2. Frontend (your machine)
+
+```bash
+git clone https://github.com/Abhisek8895/PolyGen-AI.git
+cd PolyGen-AI
+python -m venv venv
+venv\Scripts\activate        # Windows (use `source venv/bin/activate` on macOS/Linux)
+pip install streamlit requests
+streamlit run app.py
+```
+
+Paste the ngrok URL into the **API URL** box in the sidebar, click **Check connection**, enter a prompt and press **Generate 3D model**.
+
+## API
+
+### `GET /health`
+Returns `{"status": "ok"}`.
+
+### `POST /generate`
+Request body:
+
+```json
+{ "prompt": "a wooden chair" }
+```
+
+- Returns the generated model as a `model/gltf-binary` file (`polygen_asset.glb`).
+- Only one generation runs at a time. A request made while the GPU is busy returns `429`.
+- Generation takes roughly 1 to 3 minutes, so use a long client timeout (for example 900 seconds).
+
+| Status | Meaning |
+|--------|---------|
+| 200 | Success, GLB returned |
+| 422 | Empty or invalid prompt |
+| 429 | Another generation is in progress |
+| 500 | Generation failed (check backend logs) |
+| 503 | Generator not initialized |
+
+Example:
+
+```python
+import requests
+
+resp = requests.post(
+    "https://YOUR-NGROK-URL/generate",
+    json={"prompt": "a wooden chair"},
+    headers={"ngrok-skip-browser-warning": "true"},
+    timeout=900,
+)
+open("result.glb", "wb").write(resp.content)
+```
+
+## Using the pipeline directly
+
+```python
+from asset_pipeline import generate_complete_asset
+
+result = generate_complete_asset("a wooden chair")
+print(result["final_glb"])
+```
+
+The returned dictionary contains the prompt, the mesh and texture paths, the final GLB path, vertex and face counts, and the optimization and validation results.
+
+## Running the tests
+
+```bash
+python -m pytest test/
+```
+
+*(Or run the individual test files directly if you are not using pytest.)*
+
+## Known issues
+
+- **Texture colors can look wrong.** Some generated models show patchy, mismatched colors instead of the clean texture. Under investigation: the texture generation prompt and how the texture is attached to the UV-mapped mesh.
+- **Mesh quality.** Shap-E meshes can have holes, thin parts and stray fragments. A mesh cleanup step (largest connected component, hole filling, smoothing) is planned.
+- **Windows and xatlas.** Some `xatlas` versions crash on Windows. Version `0.0.9` has been confirmed to work, while `0.0.11` crashed on Python 3.11 with numpy 1.26.
+- **Colab limits.** Sessions disconnect, the ngrok URL changes on restart, and files in `/content` are lost when the session ends.
+- **Speed.** Models are reloaded for every request. Keeping them loaded between requests would cut generation time noticeably.
+
+## Roadmap
+
+- [ ] Fix texture/UV color mismatch
+- [ ] Add a mesh cleanup stage before simplification
+- [ ] Keep models loaded between requests
+- [ ] Job queue with progress status (instead of one long request)
+- [ ] Show the texture image and mesh stats in the Streamlit UI
+- [ ] Deploy the backend on a persistent GPU service
+
+
+## Author
+
+Abhisek, [github.com/Abhisek8895](https://github.com/Abhisek8895)
